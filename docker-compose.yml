@@ -1,0 +1,55 @@
+# OpsPulse — MySQL + Spring Boot backend + React frontend (nginx)
+# Start everything:   docker compose up --build
+# Open the app:       http://localhost:3000
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: opspulse-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: opspulse
+      MYSQL_USER: opspulse
+      MYSQL_PASSWORD: opspulse
+    ports:
+      - "3307:3306"            # host 3307 -> container 3306 (avoids clashing with a local MySQL)
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  backend:
+    build: ./opspulse-backend
+    container_name: opspulse-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: opspulse
+      DB_USER: opspulse
+      DB_PASSWORD: opspulse
+      APP_SEED: "true"             # demo data on first start; set "false" for an empty system
+      ESCALATION_CHECK_MS: 30000
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./opspulse-frontend
+    container_name: opspulse-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "3000:80"
+
+volumes:
+  mysql_data:

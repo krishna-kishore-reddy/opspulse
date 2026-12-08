@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: opspulse-backend
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:opspulse}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&createDatabaseIfNotExist=true
+    username: ${DB_USER:opspulse}
+    password: ${DB_PASSWORD:opspulse}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update          # use Flyway/Liquibase migrations in real production
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  seed: ${APP_SEED:true}                              # load demo incidents on an empty DB
+  escalation-check-ms: ${ESCALATION_CHECK_MS:30000}   # how often the SLA/escalation sweep runs
